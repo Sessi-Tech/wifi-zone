@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "module": "ESNext",
+    "target": "es2022",
+    "lib": ["esnext", "dom"],
+    "sourceMap": true,
+    "declaration": true,
+    "declarationMap": true,
+    "strict": true,
+    "moduleResolution": "bundler",
+    "esModuleInterop": true,
+    "paths": {
+      "@repo/auth": ["../auth/src/index.ts"],
+      "@repo/env": ["../env/src/server.ts"],
+      "@repo/shared": ["../shared/src/index.ts"],
+      "@repo/shared/*": ["../shared/src/*.ts"]
+    },
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["src/**/*"],
+  "exclude": ["node_modules"]
+}

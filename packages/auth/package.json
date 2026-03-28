@@ -1,0 +1,32 @@
+{
+  "name": "@repo/auth",
+  "type": "module",
+  "version": "1.0.0",
+  "main": "./src/index.js",
+  "types": "./src/index.js",
+  "files": [
+    "src"
+  ], 
+  "exports": {
+    ".": {
+      "import": "./src/index.js",
+      "types": "./src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  
+
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "better-auth": "^1.2.3",
+    "dotenv": "^16.4.5",
+    "zod": "^4.3.6",
+    "@repo/env": "workspace:*",
+    "@repo/shared": "workspace:*"
+  }
+}

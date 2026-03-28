@@ -1,0 +1,42 @@
+{
+  "name": "@repo/api",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+
+  "dependencies": {
+    "@orpc/server": "^1.13.11",
+    "@orpc/client": "^1.13.11",
+    "@orpc/contract": "^1.13.11",
+    "@orpc/openapi": "^1.13.11",
+    "@orpc/zod": "^1.13.11",
+    "drizzle-orm": "^0.45.1",
+    "@types/pg": "^8.11.10",
+    "dotenv": "^16.4.5",
+    "zod": "^4.3.6",
+    "@repo/shared": "workspace:*",
+    "@repo/auth": "workspace:*",
+    "@repo/env": "workspace:*",
+    "hono": "^4.5.0",
+    "pg": "^8.11.5",
+    "axios": "^1.7.2"
+  },
+
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "tsx": "^4.16.2",
+
+    "@types/node": "^20.14.10",
+    "@types/pg": "^8.11.6",
+
+    "eslint": "^9.9.0"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@repo/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema/*": "./src/schema/*.js",
+    "./contract/*": "./src/contract/*.js"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.11.10",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@orpc/contract": "^1.13.11",
+    "@repo/env": "workspace:*",
+    "drizzle-orm": "^0.45.1",
+    "drizzle-zod": "^0.7.1",
+    "pg": "^8.13.1",
+    "zod": "^4.3.6"
+  }
+}
