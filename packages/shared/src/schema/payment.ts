@@ -43,7 +43,7 @@ export const payment = pgTable(
   ]
 );
 
-export const paymentLogs = pgTable("payment_logs", {
+export const paymentLog = pgTable("payment_log", {
   id: uuid("id").primaryKey().defaultRandom(),
   paymentId: uuid("payment_id").references(() => payment.id),
   event: text("event"),
@@ -82,12 +82,12 @@ export const paymentRelations = relations(payment, ({ one, many }) => ({
     references: [plan.id],
   }),
   vouchers: many(voucher),
-  logs: many(paymentLogs),
+  logs: many(paymentLog),
 }));
 
-export const paymentLogsRelations = relations(paymentLogs, ({ one }) => ({
+export const paymentLogRelations = relations(paymentLog, ({ one }) => ({
   payment: one(payment, {
-    fields: [paymentLogs.paymentId],
+    fields: [paymentLog.paymentId],
     references: [payment.id],
   }),
 }));

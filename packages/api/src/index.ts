@@ -6,12 +6,11 @@ import type { Context } from "./context.js";
 import { contract } from "@repo/shared";
 import z from "zod";
 
-export const implementation = implement(contract);
+const contractImpl = implement(contract);
 
-// export const o = os.$context<Context>()
-export const o = implementation.$context<Context>();
+export const implementation = contractImpl.$context<Context>();
 
-export const publicProcedure = o.use(
+export const publicProcedure = implementation.use(
   onError((error: any) => {
     if (error instanceof ORPCError && error.cause instanceof ValidationError) {
       console.error(
@@ -41,15 +40,15 @@ export const publicProcedure = o.use(
   }),
 );
 
-const requireAuth = o.middleware(async ({ context, next }) => {
-  if (!context.session?.user) {
-    throw new ORPCError("UNAUTHORIZED");
-  }
-  return next({
-    context: {
-      session: context.session,
-    },
-  });
-});
-
-export const protectedProcedure = publicProcedure.use(requireAuth);
+export const protectedProcedure = publicProcedure.use(
+  async ({ context, next }) => {
+    if (!context.session?.user) {
+      throw new ORPCError("UNAUTHORIZED");
+    }
+    return next({
+      context: {
+        session: context.session,
+      },
+    });
+  },
+);

@@ -4,7 +4,7 @@ import { createInsertSchema, createSelectSchema, createUpdateSchema } from "driz
 import z from "zod";
 import { clientSession } from "./client-session.js";
 
-export const device = pgTable("devices", {
+export const device = pgTable("device", {
   id: uuid("id").primaryKey().defaultRandom(),
   macAddress: text("mac_address").notNull().unique(),
   hostname: text("hostname"),

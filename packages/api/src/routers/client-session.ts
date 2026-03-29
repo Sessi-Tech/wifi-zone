@@ -4,6 +4,22 @@ import { ORPCError } from "@orpc/server";
 
 import { protectedProcedure } from "../index.js";
 
+// ─── Helpers ───────────────────────────────────────────────────────────────
+
+async function getSessionOrThrow(id: string) {
+  const result = await db.query.clientSession.findFirst({
+    where: eq(clientSession.id, id),
+  });
+
+  if (!result) {
+    throw new ORPCError("NOT_FOUND", { message: "Session introuvable." });
+  }
+
+  return result;
+}
+
+// ─── Router ────────────────────────────────────────────────────────────────
+
 export const clientSessionRouter = {
   /**
    * 🔍 GET ALL SESSIONS
@@ -12,13 +28,13 @@ export const clientSessionRouter = {
     const { page, limit, isActive, voucherId, deviceId } = input.query;
     const offset = (page - 1) * limit;
 
-    const where = and(
-      ...[
-        isActive !== undefined ? eq(clientSession.isActive, isActive) : undefined,
-        voucherId ? eq(clientSession.voucherId, voucherId) : undefined,
-        deviceId ? eq(clientSession.deviceId, deviceId) : undefined,
-      ].filter((v): v is NonNullable<typeof v> => !!v),
-    );
+    const filters = [
+      isActive !== undefined ? eq(clientSession.isActive, isActive) : undefined,
+      voucherId ? eq(clientSession.voucherId, voucherId) : undefined,
+      deviceId ? eq(clientSession.deviceId, deviceId) : undefined,
+    ].filter((v): v is NonNullable<typeof v> => !!v);
+
+    const where = filters.length ? and(...filters) : undefined;
 
     const [items, [{ total }]] = await Promise.all([
       db
@@ -50,14 +66,7 @@ export const clientSessionRouter = {
    */
   getById: protectedProcedure.clientSession.getById.handler(
     async ({ input }) => {
-      const result = await db.query.clientSession.findFirst({
-        where: eq(clientSession.id, input.params.id),
-      });
-
-      if (!result) {
-        throw new ORPCError("NOT_FOUND", { message: "Session introuvable." });
-      }
-
+      const result = await getSessionOrThrow(input.params.id);
       return { data: result, error: null };
     },
   ),
@@ -87,38 +96,58 @@ export const clientSessionRouter = {
       .values({
         voucherId: input.body.voucherId,
         deviceId: input.body.deviceId,
-        startTime: input.body.startTime,
-        endTime: input.body.endTime,
-        isActive: input.body.isActive,
-        bytesDownloaded: input.body.bytesDownloaded,
-        bytesUploaded: input.body.bytesUploaded,
-        ipAddress: input.body.ipAddress,
-        userAgent: input.body.userAgent,
-        terminationReason: (input.body.terminationReason as any),
-        sessionDuration: input.body.sessionDuration,
-      } as any)
+        startTime: input.body.startTime ?? new Date(),
+        endTime: input.body.endTime ?? null,
+        isActive: input.body.isActive ?? true,
+        bytesDownloaded: input.body.bytesDownloaded ?? 0,
+        bytesUploaded: input.body.bytesUploaded ?? 0,
+        ipAddress: input.body.ipAddress ?? null,
+        userAgent: input.body.userAgent ?? null,
+        terminationReason: input.body.terminationReason ?? null,
+        sessionDuration: input.body.sessionDuration ?? null,
+      })
       .returning();
-    return { data: result!, error: null };
+
+    if (!result) {
+      throw new ORPCError("INTERNAL_SERVER_ERROR", {
+        message: "Erreur lors de la création de la session.",
+      });
+    }
+
+    return { data: result, error: null };
   }),
 
+  /**
+   * ✏️ UPDATE (heartbeat / stats sync)
+   */
   update: protectedProcedure.clientSession.update.handler(async ({ input }) => {
+    await getSessionOrThrow(input.params.id);
+
+    const updateData: Record<string, unknown> = {};
+
+    if (input.body.startTime !== undefined) updateData.startTime = input.body.startTime;
+    if (input.body.endTime !== undefined) updateData.endTime = input.body.endTime;
+    if (input.body.isActive !== undefined) updateData.isActive = input.body.isActive;
+    if (input.body.bytesDownloaded !== undefined) updateData.bytesDownloaded = input.body.bytesDownloaded;
+    if (input.body.bytesUploaded !== undefined) updateData.bytesUploaded = input.body.bytesUploaded;
+    if (input.body.ipAddress !== undefined) updateData.ipAddress = input.body.ipAddress;
+    if (input.body.userAgent !== undefined) updateData.userAgent = input.body.userAgent;
+    if (input.body.terminationReason !== undefined) updateData.terminationReason = input.body.terminationReason;
+    if (input.body.sessionDuration !== undefined) updateData.sessionDuration = input.body.sessionDuration;
+
     const [result] = await db
       .update(clientSession)
-      .set({
-        startTime: input.body.startTime,
-        endTime: input.body.endTime,
-        isActive: input.body.isActive,
-        bytesDownloaded: input.body.bytesDownloaded,
-        bytesUploaded: input.body.bytesUploaded,
-        ipAddress: input.body.ipAddress,
-        userAgent: input.body.userAgent,
-        terminationReason: (input.body.terminationReason as any),
-        sessionDuration: input.body.sessionDuration,
-        // voucherId and deviceId are omitted in the update schema
-      } as any)
+      .set(updateData)
       .where(eq(clientSession.id, input.params.id))
       .returning();
-    return { data: result!, error: null };
+
+    if (!result) {
+      throw new ORPCError("INTERNAL_SERVER_ERROR", {
+        message: "Erreur lors de la mise à jour de la session.",
+      });
+    }
+
+    return { data: result, error: null };
   }),
 
   /**
@@ -126,12 +155,14 @@ export const clientSessionRouter = {
    */
   terminate: protectedProcedure.clientSession.terminate.handler(
     async ({ input }) => {
+      await getSessionOrThrow(input.params.id);
+
       await db
         .update(clientSession)
         .set({
           isActive: false,
           endTime: new Date(),
-          terminationReason: input.body.reason || "USER_DISCONNECT",
+          terminationReason: input.body.reason ?? "USER_DISCONNECT",
         })
         .where(eq(clientSession.id, input.params.id));
 

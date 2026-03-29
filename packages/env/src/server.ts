@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { createEnv } from "@t3-oss/env-core";
 import { z } from "zod";
 
@@ -19,6 +20,9 @@ export const env = createEnv({
     MIKROTIK_USER: z.string().optional(),
     MIKROTIK_PASSWORD: z.string().optional(),
     MIKROTIK_PORT: z.coerce.number().default(8728), // Default API port
+    PORT: z.coerce.number().default(4001),
+    EXCEL_API_TOKEN: z.string().optional(),
+    P_TOKEN: z.string().optional(),
   },
   
   /**

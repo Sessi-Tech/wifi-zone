@@ -3,40 +3,56 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./context": {
+      "types": "./src/context.ts",
+      "import": "./src/context.ts"
+    },
+    "./context.js": {
+      "types": "./src/context.ts",
+      "import": "./src/context.ts"
+    },
+    "./routers/*": {
+      "types": "./src/routers/*.ts",
+      "import": "./src/routers/*.ts"
+    },
+    "./routers/*.js": {
+      "types": "./src/routers/*.ts",
+      "import": "./src/routers/*.ts"
+    }
+  },
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "tsx watch src/index.ts",
     "build": "tsc",
-    "start": "node dist/server.js",
+    "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint ."
   },
-
   "dependencies": {
-    "@orpc/server": "^1.13.11",
     "@orpc/client": "^1.13.11",
     "@orpc/contract": "^1.13.11",
     "@orpc/openapi": "^1.13.11",
+    "@orpc/server": "^1.13.11",
     "@orpc/zod": "^1.13.11",
-    "drizzle-orm": "^0.45.1",
-    "@types/pg": "^8.11.10",
-    "dotenv": "^16.4.5",
-    "zod": "^4.3.6",
-    "@repo/shared": "workspace:*",
     "@repo/auth": "workspace:*",
     "@repo/env": "workspace:*",
+    "@repo/shared": "workspace:*",
+    "axios": "^1.7.2",
+    "dotenv": "^16.4.5",
+    "drizzle-orm": "^0.45.2",
     "hono": "^4.5.0",
     "pg": "^8.11.5",
-    "axios": "^1.7.2"
+    "zod": "^4.3.6"
   },
-
   "devDependencies": {
-    "typescript": "^5.9.3",
-    "tsx": "^4.16.2",
-
     "@types/node": "^20.14.10",
     "@types/pg": "^8.11.6",
-
-    "eslint": "^9.9.0"
+    "eslint": "^9.9.0",
+    "tsx": "^4.16.2",
+    "typescript": "^5.9.3"
   }
 }

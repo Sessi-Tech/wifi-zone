@@ -4,6 +4,22 @@ import { ORPCError } from "@orpc/server";
 
 import { protectedProcedure } from "../index.js";
 
+// ─── Helpers ───────────────────────────────────────────────────────────────
+
+async function getVoucherOrThrow(id: string) {
+  const result = await db.query.voucher.findFirst({
+    where: eq(voucher.id, id),
+  });
+
+  if (!result) {
+    throw new ORPCError("NOT_FOUND", { message: "Voucher introuvable." });
+  }
+
+  return result;
+}
+
+// ─── Router ────────────────────────────────────────────────────────────────
+
 export const voucherRouter = {
   /**
    * 🔍 GET ALL VOUCHERS
@@ -12,13 +28,13 @@ export const voucherRouter = {
     const { page, limit, status, source, paymentId } = input.query;
     const offset = (page - 1) * limit;
 
-    const where = and(
-      ...[
-        status ? eq(voucher.status, status) : undefined,
-        source ? eq(voucher.source, source) : undefined,
-        paymentId ? eq(voucher.paymentId, paymentId) : undefined,
-      ].filter((v): v is NonNullable<typeof v> => !!v),
-    );
+    const filters = [
+      status ? eq(voucher.status, status) : undefined,
+      source ? eq(voucher.source, source) : undefined,
+      paymentId ? eq(voucher.paymentId, paymentId) : undefined,
+    ].filter((v): v is NonNullable<typeof v> => !!v);
+
+    const where = filters.length ? and(...filters) : undefined;
 
     const [items, [{ total }]] = await Promise.all([
       db
@@ -49,14 +65,7 @@ export const voucherRouter = {
    * 🔍 GET BY ID
    */
   getById: protectedProcedure.voucher.getById.handler(async ({ input }) => {
-    const result = await db.query.voucher.findFirst({
-      where: eq(voucher.id, input.params.id),
-    });
-
-    if (!result) {
-      throw new ORPCError("NOT_FOUND", { message: "Voucher introuvable." });
-    }
-
+    const result = await getVoucherOrThrow(input.params.id);
     return { data: result, error: null };
   }),
 
@@ -88,38 +97,60 @@ export const voucherRouter = {
         passwordHash: input.body.passwordHash,
         durationMinutes: input.body.durationMinutes,
         remainingTime: input.body.remainingTime,
-        maxConcurrentSessions: input.body.maxConcurrentSessions,
-        paymentId: input.body.paymentId,
-        source: (input.body.source as any),
-        status: (input.body.status as any),
-        expiresAt: input.body.expiresAt,
-        createdBy: input.body.createdBy,
-        mikrotikUserId: input.body.mikrotikUserId,
-      } as any)
+        maxConcurrentSessions: input.body.maxConcurrentSessions ?? 1,
+        paymentId: input.body.paymentId ?? null,
+        source: input.body.source ?? "ADMIN",
+        status: input.body.status ?? "UNUSED",
+        expiresAt: input.body.expiresAt ?? null,
+        createdBy: input.body.createdBy ?? null,
+        mikrotikUserId: input.body.mikrotikUserId ?? null,
+      })
       .returning();
-    return { data: result!, error: null };
+
+    if (!result) {
+      throw new ORPCError("INTERNAL_SERVER_ERROR", {
+        message: "Erreur lors de la création du voucher.",
+      });
+    }
+
+    return { data: result, error: null };
   }),
 
+  /**
+   * ✏️ UPDATE
+   */
   update: protectedProcedure.voucher.update.handler(async ({ input }) => {
+    await getVoucherOrThrow(input.params.id);
+
+    const updateData: Record<string, unknown> = {
+      updatedAt: new Date(),
+    };
+
+    if (input.body.username !== undefined) updateData.username = input.body.username;
+    if (input.body.passwordHash !== undefined) updateData.passwordHash = input.body.passwordHash;
+    if (input.body.durationMinutes !== undefined) updateData.durationMinutes = input.body.durationMinutes;
+    if (input.body.remainingTime !== undefined) updateData.remainingTime = input.body.remainingTime;
+    if (input.body.maxConcurrentSessions !== undefined) updateData.maxConcurrentSessions = input.body.maxConcurrentSessions;
+    if (input.body.paymentId !== undefined) updateData.paymentId = input.body.paymentId;
+    if (input.body.source !== undefined) updateData.source = input.body.source;
+    if (input.body.status !== undefined) updateData.status = input.body.status;
+    if (input.body.expiresAt !== undefined) updateData.expiresAt = input.body.expiresAt;
+    if (input.body.createdBy !== undefined) updateData.createdBy = input.body.createdBy;
+    if (input.body.mikrotikUserId !== undefined) updateData.mikrotikUserId = input.body.mikrotikUserId;
+
     const [result] = await db
       .update(voucher)
-      .set({
-        username: input.body.username,
-        passwordHash: input.body.passwordHash,
-        durationMinutes: input.body.durationMinutes,
-        remainingTime: input.body.remainingTime,
-        maxConcurrentSessions: input.body.maxConcurrentSessions,
-        paymentId: input.body.paymentId,
-        source: (input.body.source as any),
-        status: (input.body.status as any),
-        expiresAt: input.body.expiresAt,
-        createdBy: input.body.createdBy,
-        mikrotikUserId: input.body.mikrotikUserId,
-        updatedAt: new Date(),
-      } as any)
+      .set(updateData)
       .where(eq(voucher.id, input.params.id))
       .returning();
-    return { data: result!, error: null };
+
+    if (!result) {
+      throw new ORPCError("INTERNAL_SERVER_ERROR", {
+        message: "Erreur lors de la mise à jour du voucher.",
+      });
+    }
+
+    return { data: result, error: null };
   }),
 
   /**
@@ -127,12 +158,12 @@ export const voucherRouter = {
    */
   togglePause: protectedProcedure.voucher.togglePause.handler(
     async ({ input }) => {
-      const existing = await db.query.voucher.findFirst({
-        where: eq(voucher.id, input.params.id),
-      });
+      const existing = await getVoucherOrThrow(input.params.id);
 
-      if (!existing) {
-        throw new ORPCError("NOT_FOUND", { message: "Voucher introuvable." });
+      if (existing.status !== "ACTIVE" && existing.status !== "PAUSED") {
+        throw new ORPCError("BAD_REQUEST", {
+          message: "Seuls les vouchers actifs ou en pause peuvent être basculés.",
+        });
       }
 
       const [result] = await db
@@ -144,7 +175,13 @@ export const voucherRouter = {
         .where(eq(voucher.id, input.params.id))
         .returning();
 
-      return { data: result!, error: null };
+      if (!result) {
+        throw new ORPCError("INTERNAL_SERVER_ERROR", {
+          message: "Erreur lors du changement de statut.",
+        });
+      }
+
+      return { data: result, error: null };
     },
   ),
 
@@ -152,10 +189,13 @@ export const voucherRouter = {
    * ❌ REVOKE
    */
   revoke: protectedProcedure.voucher.revoke.handler(async ({ input }) => {
+    await getVoucherOrThrow(input.params.id);
+
     await db
       .update(voucher)
       .set({ status: "EXPIRED", updatedAt: new Date() })
       .where(eq(voucher.id, input.params.id));
+
     return { data: { success: true }, error: null };
   }),
 };

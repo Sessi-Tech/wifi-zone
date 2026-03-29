@@ -1,5 +1,5 @@
 import { db, adminUser, logs } from "@repo/shared";
-import { eq, count, desc, and } from "drizzle-orm";
+import { eq, count, desc, and, ilike } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 
 import { protectedProcedure } from "../index.js";
@@ -9,8 +9,18 @@ export const adminRouter = {
    * 👤 CURRENT USER
    */
   me: protectedProcedure.admin.me.handler(async ({ context }) => {
+    const user = await db.query.adminUser.findFirst({
+      where: eq(adminUser.id, context.session!.user.id),
+    });
+
+    if (!user) {
+      throw new ORPCError("NOT_FOUND", {
+        message: "Utilisateur introuvable",
+      });
+    }
+
     return {
-      data: context.session!.user as any,
+      data: user,
       error: null,
     };
   }),
@@ -36,7 +46,7 @@ export const adminRouter = {
       });
     }
 
-    return { data: updated as any, error: null };
+    return { data: updated, error: null };
   }),
 
   /**
@@ -49,11 +59,11 @@ export const adminRouter = {
     const filters = [];
 
     if (role) {
-      filters.push(eq(adminUser.role, role as any));
+      filters.push(eq(adminUser.role, role));
     }
 
     if (search) {
-      filters.push(eq(adminUser.name, search)); 
+      filters.push(ilike(adminUser.name, `%${search}%`));
     }
 
     const where = filters.length ? and(...filters) : undefined;
@@ -72,7 +82,7 @@ export const adminRouter = {
 
     return {
       data: {
-        items: items as any,
+        items,
         meta: {
           page,
           limit,
@@ -98,7 +108,7 @@ export const adminRouter = {
       });
     }
 
-    return { data: result as any, error: null };
+    return { data: result, error: null };
   }),
 
   /**
@@ -150,7 +160,7 @@ export const adminRouter = {
 
     return {
       data: {
-        items: items as any,
+        items,
         meta: {
           page,
           limit,

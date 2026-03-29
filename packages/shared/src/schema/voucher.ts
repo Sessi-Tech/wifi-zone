@@ -19,7 +19,7 @@ export const voucherStatusEnum = pgEnum("voucher_status", [
 ]);
 
 export const voucher = pgTable(
-  "vouchers",
+  "voucher",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     username: text("username").notNull().unique(),
