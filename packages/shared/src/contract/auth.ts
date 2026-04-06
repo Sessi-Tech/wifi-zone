@@ -1,7 +1,7 @@
 import { oc } from "@orpc/contract";
 import { z } from "zod";
 import { createSelectSchema } from "drizzle-zod";
-import { adminUser, logs } from "../schema/auth.js";
+import { adminUser, logs } from "../schema/auth";
 
 const authPath = "/auth";
 const adminPath = "/admins";
@@ -179,4 +179,28 @@ export const adminContract = oc.router({
         ErrorResponse,
       ]),
     ),
+
+  /**
+   * 📊 GET DASHBOARD STATS
+   */
+  getDashboardStats: oc
+    .route({
+      method: "GET",
+      path: "/dashboard/stats",
+      tags: ["Admin"],
+      inputStructure: "detailed",
+      summary: "Get dashboard statistics",
+    })
+    .input(z.object({}))
+    .output(
+      SuccessResponse(
+        z.object({
+          activeSessions: z.number(),
+          revenueToday: z.number(),
+          vouchersSoldToday: z.number(),
+          recentLogs: z.array(logsSelectSchema),
+        }),
+      ),
+    ),
 });
+

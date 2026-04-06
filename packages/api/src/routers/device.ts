@@ -1,4 +1,6 @@
-import { db, device } from "@repo/shared";
+import { device } from "@repo/shared";
+import { db } from "@repo/shared/db";
+
 import { eq, count, desc } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 

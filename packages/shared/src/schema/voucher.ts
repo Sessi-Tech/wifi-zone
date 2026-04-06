@@ -2,21 +2,14 @@ import { pgTable, uuid, text, integer, timestamp, pgEnum, index } from "drizzle-
 import { relations } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema, createUpdateSchema } from "drizzle-zod";
 import z from "zod";
-import { payment } from "./payment.js";
-import { clientSession } from "./client-session.js";
-import { adminUser } from "./auth.js";
+import { payment } from "./payment";
+import { clientSession } from "./client-session";
+import { adminUser } from "./auth";
+import { VOUCHER_SOURCE, VOUCHER_STATUS } from "../constants";
 
-export const voucherSourceEnum = pgEnum("voucher_source", [
-  "SYSTEM",
-  "ADMIN",
-]);
+export const voucherSourceEnum = pgEnum("voucher_source", ["SYSTEM", "ADMIN"]);
 
-export const voucherStatusEnum = pgEnum("voucher_status", [
-  "UNUSED",
-  "ACTIVE",
-  "PAUSED",
-  "EXPIRED",
-]);
+export const voucherStatusEnum = pgEnum("voucher_status", ["UNUSED", "ACTIVE", "PAUSED", "EXPIRED"]);
 
 export const voucher = pgTable(
   "voucher",
@@ -24,17 +17,17 @@ export const voucher = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     username: text("username").notNull().unique(),
     passwordHash: text("password_hash").notNull(),
-    paymentId: uuid("payment_id").references(() => payment.id),
-    source: voucherSourceEnum("source").notNull().default("SYSTEM"),
+    paymentId: uuid("payment_id").references(() => payment.id, { onDelete: "set null" }),
+    source: voucherSourceEnum("source").notNull().default(VOUCHER_SOURCE.SYSTEM),
     durationMinutes: integer("duration_minutes").notNull(),
     remainingTime: integer("remaining_time").notNull(),
     maxConcurrentSessions: integer("max_concurrent_sessions").default(1),
-    status: voucherStatusEnum("status").default("UNUSED"),
+    status: voucherStatusEnum("status").default(VOUCHER_STATUS.UNUSED).notNull(),
     firstUsedAt: timestamp("first_used_at"),
     lastUsedAt: timestamp("last_used_at"),
     expiresAt: timestamp("expires_at"),
     mikrotikUserId: text("mikrotik_user_id"),
-    createdBy: uuid("created_by").references(() => adminUser.id),
+    createdBy: text("created_by").references(() => adminUser.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
@@ -45,11 +38,11 @@ export const voucher = pgTable(
 );
 
 export const voucherSelectSchema = createSelectSchema(voucher).extend({
-  firstUsedAt: z.coerce.date<Date>().nullable(),
-  lastUsedAt: z.coerce.date<Date>().nullable(),
-  expiresAt: z.coerce.date<Date>().nullable(),
-  createdAt: z.coerce.date<Date>(),
-  updatedAt: z.coerce.date<Date>(),
+  firstUsedAt: z.coerce.date().nullable(),
+  lastUsedAt: z.coerce.date().nullable(),
+  expiresAt: z.coerce.date().nullable(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
 });
 
 export const voucherInsertSchema = createInsertSchema(voucher)
@@ -58,7 +51,8 @@ export const voucherInsertSchema = createInsertSchema(voucher)
     updatedAt: true,
   })
   .extend({
-    id: z.uuid().optional(),
+    id: z.string().uuid().optional(),
+    username: z.string().min(4),
   });
 
 export const voucherUpdateSchema = createUpdateSchema(voucher)

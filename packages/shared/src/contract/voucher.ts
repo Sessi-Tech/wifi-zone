@@ -4,7 +4,7 @@ import {
   voucherSelectSchema,
   voucherInsertSchema,
   voucherUpdateSchema,
-} from "../schema/voucher.js";
+} from "../schema/voucher";
 
 const path = "/vouchers";
 

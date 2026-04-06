@@ -4,7 +4,7 @@ import {
   planSelectSchema,
   planInsertSchema,
   planUpdateSchema,
-} from "../schema/plan.js";
+} from "../schema/plan";
 
 const path = "/plans";
 

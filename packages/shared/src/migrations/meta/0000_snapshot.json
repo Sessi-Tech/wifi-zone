@@ -1,5 +1,5 @@
 {
-  "id": "d5f40648-fa98-49cc-950b-f00683d3070a",
+  "id": "cc4629c6-40eb-4777-8c72-c39d3f40a401",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -28,7 +28,7 @@
         },
         "user_id": {
           "name": "user_id",
-          "type": "uuid",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -106,10 +106,10 @@
         }
       },
       "foreignKeys": {
-        "account_user_id_user_id_fk": {
-          "name": "account_user_id_user_id_fk",
+        "account_user_id_admin_user_id_fk": {
+          "name": "account_user_id_admin_user_id_fk",
           "tableFrom": "account",
-          "tableTo": "user",
+          "tableTo": "admin_user",
           "columnsFrom": [
             "user_id"
           ],
@@ -126,16 +126,15 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.user": {
-      "name": "user",
+    "public.admin_user": {
+      "name": "admin_user",
       "schema": "",
       "columns": {
         "id": {
           "name": "id",
-          "type": "uuid",
+          "type": "text",
           "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
+          "notNull": true
         },
         "name": {
           "name": "name",
@@ -189,8 +188,8 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "user_email_unique": {
-          "name": "user_email_unique",
+        "admin_user_email_unique": {
+          "name": "admin_user_email_unique",
           "nullsNotDistinct": false,
           "columns": [
             "email"
@@ -207,14 +206,13 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "uuid",
+          "type": "text",
           "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
+          "notNull": true
         },
         "user_id": {
           "name": "user_id",
-          "type": "uuid",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -240,10 +238,10 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "logs_user_id_user_id_fk": {
-          "name": "logs_user_id_user_id_fk",
+        "logs_user_id_admin_user_id_fk": {
+          "name": "logs_user_id_admin_user_id_fk",
           "tableFrom": "logs",
-          "tableTo": "user",
+          "tableTo": "admin_user",
           "columnsFrom": [
             "user_id"
           ],
@@ -309,7 +307,7 @@
         },
         "user_id": {
           "name": "user_id",
-          "type": "uuid",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         }
@@ -332,10 +330,10 @@
         }
       },
       "foreignKeys": {
-        "session_user_id_user_id_fk": {
-          "name": "session_user_id_user_id_fk",
+        "session_user_id_admin_user_id_fk": {
+          "name": "session_user_id_admin_user_id_fk",
           "tableFrom": "session",
-          "tableTo": "user",
+          "tableTo": "admin_user",
           "columnsFrom": [
             "user_id"
           ],
@@ -467,21 +465,21 @@
           "name": "is_active",
           "type": "boolean",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "default": true
         },
         "bytes_downloaded": {
           "name": "bytes_downloaded",
           "type": "bigint",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "default": 0
         },
         "bytes_uploaded": {
           "name": "bytes_uploaded",
           "type": "bigint",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "default": 0
         },
         "ip_address": {
@@ -543,10 +541,10 @@
         }
       },
       "foreignKeys": {
-        "sessions_voucher_id_vouchers_id_fk": {
-          "name": "sessions_voucher_id_vouchers_id_fk",
+        "sessions_voucher_id_voucher_id_fk": {
+          "name": "sessions_voucher_id_voucher_id_fk",
           "tableFrom": "sessions",
-          "tableTo": "vouchers",
+          "tableTo": "voucher",
           "columnsFrom": [
             "voucher_id"
           ],
@@ -556,17 +554,17 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "sessions_device_id_devices_id_fk": {
-          "name": "sessions_device_id_devices_id_fk",
+        "sessions_device_id_device_id_fk": {
+          "name": "sessions_device_id_device_id_fk",
           "tableFrom": "sessions",
-          "tableTo": "devices",
+          "tableTo": "device",
           "columnsFrom": [
             "device_id"
           ],
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -576,8 +574,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.devices": {
-      "name": "devices",
+    "public.device": {
+      "name": "device",
       "schema": "",
       "columns": {
         "id": {
@@ -609,7 +607,7 @@
           "name": "last_seen_at",
           "type": "timestamp",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "default": "now()"
         },
         "created_at": {
@@ -624,8 +622,8 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "devices_mac_address_unique": {
-          "name": "devices_mac_address_unique",
+        "device_mac_address_unique": {
+          "name": "device_mac_address_unique",
           "nullsNotDistinct": false,
           "columns": [
             "mac_address"
@@ -636,8 +634,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.plans": {
-      "name": "plans",
+    "public.plan": {
+      "name": "plan",
       "schema": "",
       "columns": {
         "id": {
@@ -842,10 +840,10 @@
         }
       },
       "foreignKeys": {
-        "payment_plan_id_plans_id_fk": {
-          "name": "payment_plan_id_plans_id_fk",
+        "payment_plan_id_plan_id_fk": {
+          "name": "payment_plan_id_plan_id_fk",
           "tableFrom": "payment",
-          "tableTo": "plans",
+          "tableTo": "plan",
           "columnsFrom": [
             "plan_id"
           ],
@@ -877,8 +875,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payment_logs": {
-      "name": "payment_logs",
+    "public.payment_log": {
+      "name": "payment_log",
       "schema": "",
       "columns": {
         "id": {
@@ -916,9 +914,9 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "payment_logs_payment_id_payment_id_fk": {
-          "name": "payment_logs_payment_id_payment_id_fk",
-          "tableFrom": "payment_logs",
+        "payment_log_payment_id_payment_id_fk": {
+          "name": "payment_log_payment_id_payment_id_fk",
+          "tableFrom": "payment_log",
           "tableTo": "payment",
           "columnsFrom": [
             "payment_id"
@@ -926,7 +924,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -936,8 +934,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.vouchers": {
-      "name": "vouchers",
+    "public.voucher": {
+      "name": "voucher",
       "schema": "",
       "columns": {
         "id": {
@@ -997,7 +995,7 @@
           "type": "voucher_status",
           "typeSchema": "public",
           "primaryKey": false,
-          "notNull": false,
+          "notNull": true,
           "default": "'UNUSED'"
         },
         "first_used_at": {
@@ -1078,9 +1076,9 @@
         }
       },
       "foreignKeys": {
-        "vouchers_payment_id_payment_id_fk": {
-          "name": "vouchers_payment_id_payment_id_fk",
-          "tableFrom": "vouchers",
+        "voucher_payment_id_payment_id_fk": {
+          "name": "voucher_payment_id_payment_id_fk",
+          "tableFrom": "voucher",
           "tableTo": "payment",
           "columnsFrom": [
             "payment_id"
@@ -1088,27 +1086,27 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
-        "vouchers_created_by_user_id_fk": {
-          "name": "vouchers_created_by_user_id_fk",
-          "tableFrom": "vouchers",
-          "tableTo": "user",
+        "voucher_created_by_admin_user_id_fk": {
+          "name": "voucher_created_by_admin_user_id_fk",
+          "tableFrom": "voucher",
+          "tableTo": "admin_user",
           "columnsFrom": [
             "created_by"
           ],
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "vouchers_username_unique": {
-          "name": "vouchers_username_unique",
+        "voucher_username_unique": {
+          "name": "voucher_username_unique",
           "nullsNotDistinct": false,
           "columns": [
             "username"
@@ -1156,7 +1154,8 @@
         "PENDING",
         "COMPLETED",
         "FAILED",
-        "REFUNDED"
+        "REFUNDED",
+        "CANCELLED"
       ]
     },
     "public.voucher_source": {

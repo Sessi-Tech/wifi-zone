@@ -6,7 +6,11 @@
 
   "scripts": {
     "dev": "turbo run dev",
-    "build": "turbo run build"
+    "build": "turbo run build",
+    "db:setup": "pnpm --filter @repo/shared db:setup",
+    "db:reset": "pnpm --filter @repo/shared db:reset",
+    "db:seed": "pnpm --filter @repo/shared db:seed",
+    "db:push": "pnpm --filter @repo/shared db:push"
   },
 
   "keywords": [],

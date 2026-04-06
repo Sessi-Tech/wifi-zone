@@ -1,29 +1,46 @@
 import { relations } from "drizzle-orm";
-import { pgTable, uuid, text, timestamp, boolean, index, pgEnum } from "drizzle-orm/pg-core";
-import { voucher } from "./voucher.js";
+import { pgTable, text, timestamp, boolean, index, unique, pgEnum } from "drizzle-orm/pg-core";
+import { createInsertSchema, createSelectSchema } from "drizzle-zod";
+import z from "zod";
+import { voucher } from "./voucher";
+import { ROLES } from "../constants";
 
-export const roleEnum = pgEnum("role", [
-  "ADMIN",
-  "SUPER_ADMIN",
-]);
+export const roleEnum = pgEnum("role", ["user", "ADMIN", "SUPER_ADMIN"]);
 
-export const adminUser = pgTable("user", {
-  id: uuid("id").primaryKey().defaultRandom(),
+export const adminUser = pgTable("admin_user", {
+  id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").default(false).notNull(),
-  role: roleEnum("role").default("ADMIN").notNull(),
+  role: roleEnum("role").default(ROLES.ADMIN).notNull(),
   image: text("image"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
+  // Required by Better Auth admin plugin
+  banned: boolean("banned").default(false),
+  banReason: text("ban_reason"),
+  banExpires: timestamp("ban_expires"),
 });
 
+export const adminUserSelectSchema = createSelectSchema(adminUser).extend({
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
+});
+
+export const adminUserInsertSchema = createInsertSchema(adminUser).omit({
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type AdminUser = z.infer<typeof adminUserSelectSchema>;
+export type AdminUserNew = z.input<typeof adminUserInsertSchema>;
+
 export const logs = pgTable("logs", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id").references(() => adminUser.id),
+  id: text("id").primaryKey(),
+  userId: text("user_id").references(() => adminUser.id),
   action: text("action"),
   metadata: text("metadata"),
   createdAt: timestamp("created_at").defaultNow(),
@@ -32,7 +49,7 @@ export const logs = pgTable("logs", {
 export const session = pgTable(
   "session",
   {
-    id: text("id").primaryKey(), // Better-auth uses text IDs by default for sessions
+    id: text("id").primaryKey(),
     expiresAt: timestamp("expires_at").notNull(),
     token: text("token").notNull().unique(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -41,7 +58,7 @@ export const session = pgTable(
       .notNull(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
-    userId: uuid("user_id")
+    userId: text("user_id")
       .notNull()
       .references(() => adminUser.id, { onDelete: "cascade" }),
   },
@@ -51,10 +68,10 @@ export const session = pgTable(
 export const account = pgTable(
   "account",
   {
-    id: text("id").primaryKey(), // Better-auth uses text IDs for accounts
+    id: text("id").primaryKey(),
     accountId: text("account_id").notNull(),
     providerId: text("provider_id").notNull(),
-    userId: uuid("user_id")
+    userId: text("user_id")
       .notNull()
       .references(() => adminUser.id, { onDelete: "cascade" }),
     accessToken: text("access_token"),
@@ -69,7 +86,10 @@ export const account = pgTable(
       .$onUpdate(() => /* @__PURE__ */ new Date())
       .notNull(),
   },
-  (table) => [index("account_userId_idx").on(table.userId)],
+  (table) => [
+    index("account_userId_idx").on(table.userId),
+    unique("account_provider_account_unique").on(table.providerId, table.accountId),
+  ],
 );
 
 export const verification = pgTable(

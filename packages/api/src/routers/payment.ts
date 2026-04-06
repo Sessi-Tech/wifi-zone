@@ -1,4 +1,6 @@
-import { db, payment } from "@repo/shared";
+import { payment } from "@repo/shared";
+import { db } from "@repo/shared/db";
+
 import { eq, and, desc, count } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 

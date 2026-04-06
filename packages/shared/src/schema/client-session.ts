@@ -2,8 +2,8 @@ import { pgTable, uuid, text, integer, timestamp, boolean, pgEnum, index, bigint
 import { relations } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema, createUpdateSchema } from "drizzle-zod";
 import z from "zod";
-import { voucher } from "./voucher.js";
-import { device } from "./device.js";
+import { voucher } from "./voucher";
+import { device } from "./device";
 
 export const terminationReasonEnum = pgEnum("termination_reason", [
   "USER_DISCONNECT",
@@ -21,12 +21,12 @@ export const clientSession = pgTable(
       .references(() => voucher.id, { onDelete: "cascade" }),
     deviceId: uuid("device_id")
       .notNull()
-      .references(() => device.id),
+      .references(() => device.id, { onDelete: "cascade" }),
     startTime: timestamp("start_time").notNull().defaultNow(),
     endTime: timestamp("end_time"),
-    isActive: boolean("is_active").default(true),
-    bytesDownloaded: bigint("bytes_downloaded", { mode: "number" }).default(0),
-    bytesUploaded: bigint("bytes_uploaded", { mode: "number" }).default(0),
+    isActive: boolean("is_active").default(true).notNull(),
+    bytesDownloaded: bigint("bytes_downloaded", { mode: "number" }).default(0).notNull(),
+    bytesUploaded: bigint("bytes_uploaded", { mode: "number" }).default(0).notNull(),
     ipAddress: text("ip_address"),
     terminationReason: terminationReasonEnum("termination_reason"),
     userAgent: text("user_agent"),
@@ -39,13 +39,13 @@ export const clientSession = pgTable(
 );
 
 export const clientSessionSelectSchema = createSelectSchema(clientSession).extend({
-  startTime: z.coerce.date<Date>(),
-  endTime: z.coerce.date<Date>().nullable(),
+  startTime: z.coerce.date(),
+  endTime: z.coerce.date().nullable(),
 });
 
 export const clientSessionInsertSchema = createInsertSchema(clientSession)
   .extend({
-    id: z.uuid().optional(),
+    id: z.string().uuid().optional(),
   });
 
 export const clientSessionUpdateSchema = createUpdateSchema(clientSession)

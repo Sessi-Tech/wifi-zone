@@ -2,14 +2,16 @@ import { pgTable, uuid, text, integer, timestamp, pgEnum, index } from "drizzle-
 import { relations } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema, createUpdateSchema } from "drizzle-zod";
 import z from "zod";
-import { plan } from "./plan.js";
-import { voucher } from "./voucher.js";
+import { plan } from "./plan";
+import { voucher } from "./voucher";
+import { PAYMENT_STATUS } from "../constants";
 
 export const paymentStatusEnum = pgEnum("payment_status", [
   "PENDING",
   "COMPLETED",
   "FAILED",
   "REFUNDED",
+  "CANCELLED",
 ]);
 
 export const paymentProviderEnum = pgEnum("payment_provider", [
@@ -26,7 +28,7 @@ export const payment = pgTable(
     reference: text("reference").notNull().unique(),
     externalId: text("external_id"),
     idempotencyKey: text("idempotency_key").notNull().unique(),
-    status: paymentStatusEnum("status").notNull().default("PENDING"),
+    status: paymentStatusEnum("status").notNull().default(PAYMENT_STATUS.PENDING),
     provider: paymentProviderEnum("provider").notNull(),
     amount: integer("amount").notNull(),
     phoneNumber: text("phone_number").notNull(),
@@ -45,15 +47,15 @@ export const payment = pgTable(
 
 export const paymentLog = pgTable("payment_log", {
   id: uuid("id").primaryKey().defaultRandom(),
-  paymentId: uuid("payment_id").references(() => payment.id),
+  paymentId: uuid("payment_id").references(() => payment.id, { onDelete: "cascade" }),
   event: text("event"),
   payload: text("payload"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 export const paymentSelectSchema = createSelectSchema(payment).extend({
-  createdAt: z.coerce.date<Date>(),
-  updatedAt: z.coerce.date<Date>(),
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
 });
 
 export const paymentInsertSchema = createInsertSchema(payment)
@@ -62,7 +64,7 @@ export const paymentInsertSchema = createInsertSchema(payment)
     updatedAt: true,
   })
   .extend({
-    id: z.uuid().optional(),
+    id: z.string().uuid().optional(),
   });
 
 export const paymentUpdateSchema = createUpdateSchema(payment)

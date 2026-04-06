@@ -5,20 +5,27 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./schema/*": "./src/schema/*.js",
-    "./contract/*": "./src/contract/*.js"
+    "./db": "./src/db.ts",
+    "./schema/*": "./src/schema/*.ts",
+    "./contract/*": "./src/contract/*.ts"
   },
   "devDependencies": {
     "@types/pg": "^8.11.10",
     "dotenv": "^16.4.5",
     "drizzle-kit": "^0.31.10",
     "tsx": "^4.21.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "@repo/auth": "workspace:*"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "db:clear": "node --env-file=../../apps/backend/.env --import tsx/esm src/scripts/index.ts --clear",
+    "db:seed": "node --env-file=../../apps/backend/.env --import tsx/esm src/scripts/index.ts --seed",
+    "db:reset": "node --env-file=../../apps/backend/.env --import tsx/esm src/scripts/index.ts --full",
+    "db:setup": "node --env-file=../../apps/backend/.env --import tsx/esm src/scripts/setup.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@orpc/contract": "^1.13.11",

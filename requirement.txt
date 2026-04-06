@@ -1,0 +1,121 @@
+# Guide de Reproduction Intégral - WifiZone
+
+Ce document contient l'ensemble des commandes nécessaires pour reconstruire le projet de zéro.
+
+## 1. Initialisation du Monorepo
+```bash
+# Création du dossier racine
+mkdir WifiZone && cd WifiZone
+pnpm init
+
+# Création du fichier pnpm-workspace.yaml
+echo "packages:
+  - 'apps/*'
+  - 'packages/*'" > pnpm-workspace.yaml
+
+# Installation des outils de build globaux
+pnpm add -D turbo typescript tsx @types/node -w
+```
+
+## 2. Configuration des Packages Partagés
+
+### @repo/env (Gestion des variables d'environnement)
+```bash
+mkdir -p packages/env && cd packages/env
+pnpm init
+pnpm add zod @t3-oss/env-core dotenv
+pnpm add -D typescript @types/node
+```
+
+### @repo/shared (Base de données & Schémas)
+```bash
+mkdir -p packages/shared && cd packages/shared
+pnpm init
+pnpm add drizzle-orm drizzle-zod pg zod @orpc/contract
+pnpm add -D drizzle-kit @types/pg typescript tsx dotenv
+```
+
+### @repo/auth (Authentification - Better Auth)
+```bash
+mkdir -p packages/auth && cd packages/auth
+pnpm init
+pnpm add better-auth zod dotenv
+pnpm add -D typescript
+```
+
+### @repo/api (Contrat & Logique métier oRPC)
+```bash
+mkdir -p packages/api && cd packages/api
+pnpm init
+pnpm add @orpc/server @orpc/contract @orpc/zod @orpc/openapi @orpc/client
+pnpm add hono drizzle-orm pg zod axios dotenv
+pnpm add -D typescript tsx @types/node @types/pg eslint
+```
+
+## 3. Configuration de l'Application Backend
+
+### @repo/backend (Serveur Hono/Node)
+```bash
+mkdir -p apps/backend && cd apps/backend
+pnpm init
+pnpm add hono @hono/node-server @orpc/server @orpc/openapi @orpc/zod zod
+pnpm add -D typescript tsx @types/node
+```
+
+## 4. Initialisation de la Base de Données
+```bash
+# Depuis la racine, après avoir configuré le .env dans packages/shared
+pnpm -F @repo/shared db:generate  # Génère les fichiers de migration
+pnpm -F @repo/shared db:push      # Pousse le schéma vers la DB (PostgreSQL/Neon)
+```
+
+## 5. Commandes de Développement
+```bash
+# Tout lancer via Turbo
+pnpm dev
+
+# Lancer uniquement le backend
+pnpm -F @repo/backend dev
+
+# Vérifier le typage sur tout le monorepo
+pnpm -r typecheck
+```
+
+## 6. Historique des Corrections (Update 29/03/2026)
+Pour reproduire l'état actuel corrigé, ces commandes de mise à jour ont été exécutées :
+```bash
+# Mise à jour de Drizzle vers la version stable
+pnpm -F @repo/shared add drizzle-orm@latest drizzle-zod@latest
+pnpm -F @repo/shared add -D drizzle-kit@latest
+
+# Correction des types API
+pnpm -F @repo/api add drizzle-orm@latest
+
+# Nettoyage et vérification
+pnpm -r typecheck
+```
+
+## 7. Historique des Corrections (Update 06/04/2026)
+### Migration oRPC v1.13 & Stabilité Admin Dashboard
+```bash
+# 1. Migration oRPC v1.13.x (TanStack Query)
+# Toutes les routes ont été refactorisées pour utiliser les fonctions :
+# - useQuery(orpc.xxx.queryOptions({ input }))
+# - useMutation(orpc.xxx.mutationOptions())
+# - queryClient.invalidateQueries({ queryKey: orpc.xxx.key() })
+
+# 2. Correction du Client oRPC (src/utils/orpc.ts)
+# Le client est désormais typé via le contrat pour éviter les erreurs de runtime :
+# import { contract } from "@repo/shared";
+# type AppRouterClient = ContractRouterClient<typeof contract>;
+
+# 3. Correction Auth Base URL (src/lib/auth-client.ts)
+# Mise à jour du baseURL vers "/api/auth" (Requis par Better Auth) :
+# baseURL: "http://localhost:4001/api/auth"
+
+# 4. Certification du Typage
+# pnpm -F @repo/admin-dashboard tsc --noEmit  # 0 erreur
+```
+
+---
+**Note** : Assurez-vous d'avoir un fichier `.env` à la racine ou dans les packages respectifs avec `DATABASE_URL`, `BETTER_AUTH_SECRET`, `VITE_SERVER_URL`, etc.

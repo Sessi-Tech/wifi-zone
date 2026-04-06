@@ -2,7 +2,8 @@ import { pgTable, uuid, text, integer, timestamp, boolean } from "drizzle-orm/pg
 import { relations } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema, createUpdateSchema } from "drizzle-zod";
 import z from "zod";
-import { payment } from "./payment.js";
+import { payment } from "./payment";
+import { voucher } from "./voucher";
 
 export const plan = pgTable("plan", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -19,12 +20,10 @@ export const plan = pgTable("plan", {
   deletedAt: timestamp("deleted_at"),
 });
 
-export const planSelectSchema = createSelectSchema(
-  plan,
-).extend({
-  createdAt: z.coerce.date<Date>(),
-  updatedAt: z.coerce.date<Date>(),
-  deletedAt: z.coerce.date<Date>().nullable(),
+export const planSelectSchema = createSelectSchema(plan).extend({
+  createdAt: z.coerce.date(),
+  updatedAt: z.coerce.date(),
+  deletedAt: z.coerce.date().nullable(),
 });
 
 export const planInsertSchema = createInsertSchema(plan)
@@ -34,7 +33,7 @@ export const planInsertSchema = createInsertSchema(plan)
     deletedAt: true,
   })
   .extend({
-    id: z.uuid().optional(),
+    id: z.string().uuid().optional(),
     name: z.string().min(3),
   });
 
@@ -49,10 +48,11 @@ export const planUpdateSchema = createUpdateSchema(plan)
     name: z.string().min(3).optional(),
   });
 
-export type plan = z.infer<typeof planSelectSchema>;
-export type planNew = z.input<typeof planInsertSchema>;
-export type planUpdate = z.input<typeof planUpdateSchema>;
+export type Plan = z.infer<typeof planSelectSchema>;
+export type PlanNew = z.input<typeof planInsertSchema>;
+export type PlanUpdate = z.input<typeof planUpdateSchema>;
 
 export const planRelations = relations(plan, ({ many }) => ({
   payments: many(payment),
+  vouchers: many(voucher),
 }));

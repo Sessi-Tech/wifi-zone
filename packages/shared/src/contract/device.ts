@@ -4,7 +4,7 @@ import {
   deviceSelectSchema,
   deviceInsertSchema,
   deviceUpdateSchema,
-} from "../schema/device.js";
+} from "../schema/device";
 
 const path = "/devices";
 

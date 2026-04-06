@@ -4,7 +4,7 @@ import {
   paymentSelectSchema,
   paymentInsertSchema,
   paymentUpdateSchema,
-} from "../schema/payment.js";
+} from "../schema/payment";
 
 const path = "/payments";
 

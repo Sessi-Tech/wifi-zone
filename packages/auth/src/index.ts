@@ -1,4 +1,6 @@
-import { db, adminUser, session, account, verification } from "@repo/shared";
+import { adminUser, session, account, verification } from "@repo/shared";
+import { db } from "@repo/shared/db";
+
 import { env } from "@repo/env";
 import { betterAuth } from "better-auth";
 import { admin, multiSession, bearer } from "better-auth/plugins";
@@ -15,18 +17,15 @@ export const auth = betterAuth({
     },
   }),
   secret: env.BETTER_AUTH_SECRET,
-  trustedOrigins: [env.PUBLIC_APP_URL],
+  trustedOrigins: [env.CORS_ORIGIN, env.PUBLIC_APP_URL],
   emailAndPassword: {
     enabled: true,
   },
   advanced: {
     defaultCookieAttributes: {
-      sameSite: "none",
-      secure: true,
+      sameSite: "lax",
+      secure: env.NODE_ENV === "production",
       httpOnly: true,
-      // In production, we should use secure cookies. 
-      // For development over HTTP, we might need to disable this, 
-      // but 'secure: true' usually requires HTTPS.
     },
   },
   plugins: [

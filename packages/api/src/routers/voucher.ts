@@ -1,4 +1,6 @@
-import { db, voucher } from "@repo/shared";
+import { voucher } from "@repo/shared";
+import { db } from "@repo/shared/db";
+
 import { eq, and, count, desc } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 

@@ -4,7 +4,7 @@ import {
   clientSessionSelectSchema,
   clientSessionInsertSchema,
   clientSessionUpdateSchema,
-} from "../schema/client-session.js";
+} from "../schema/client-session";
 
 const path = "/sessions";
 

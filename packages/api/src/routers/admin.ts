@@ -1,5 +1,8 @@
-import { db, adminUser, logs } from "@repo/shared";
-import { eq, count, desc, and, ilike } from "drizzle-orm";
+import { adminUser, logs, clientSession, payment, voucher } from "@repo/shared";
+import { db } from "@repo/shared/db";
+
+import { eq, count, desc, and, ilike, gte, sql } from "drizzle-orm";
+
 import { ORPCError } from "@orpc/server";
 
 import { protectedProcedure } from "../index.js";
@@ -167,6 +170,42 @@ export const adminRouter = {
           total,
           totalPages: limit > 0 ? Math.ceil(total / limit) : 0,
         },
+      },
+      error: null,
+    };
+  }),
+
+  /**
+   * 📊 DASHBOARD STATS
+   */
+  getDashboardStats: protectedProcedure.admin.getDashboardStats.handler(async ({ input }) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const [
+      [{ activeSessions }],
+      [{ revenueTodayRaw }],
+      [{ vouchersSoldToday }],
+      recentLogs
+    ] = await Promise.all([
+      db.select({ activeSessions: count() }).from(clientSession).where(eq(clientSession.isActive, true)),
+      db.select({ revenueTodayRaw: sql<number>`COALESCE(SUM(${payment.amount}), 0)` }).from(payment).where(and(eq(payment.status, "COMPLETED"), gte(payment.createdAt, today))),
+      db.select({ vouchersSoldToday: count() }).from(voucher).where(gte(voucher.createdAt, today)),
+      db.query.logs.findMany({
+        limit: 10,
+        orderBy: desc(logs.createdAt),
+      }),
+    ]);
+
+    return {
+      data: {
+        activeSessions,
+        revenueToday: Number(revenueTodayRaw),
+        vouchersSoldToday,
+        recentLogs: recentLogs.map((log) => ({
+          ...log,
+          createdAt: log.createdAt ?? null
+        })),
       },
       error: null,
     };

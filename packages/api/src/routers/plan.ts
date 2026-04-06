@@ -1,4 +1,6 @@
-import { db, plan } from "@repo/shared";
+import { plan } from "@repo/shared";
+import { db } from "@repo/shared/db";
+
 import { eq, and, isNull, count, desc } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
 
